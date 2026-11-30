@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 430" width="760" height="430" role="img" aria-labelledby="lyr-title lyr-desc" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<title id="lyr-title">Which source layer includes which</title>
+<desc id="lyr-desc">Layers from top to bottom: app, server, model, ops, config, kernels, core. Includes downward: app to config; app to core; app to model; app to server; config to kernels; kernels to core; model to config; model to core; model to kernels; model to ops; ops to config; ops to core; server to core; server to model. Upward: core to config (core/isa_check.c); kernels to config (kernels/common/pk_loop.c); ops to model (ops/ops.h).</desc>
+<style>
+.bg{fill:#fff;stroke:#e5e7eb}.t{fill:#1f2937}.m{fill:#6b7280}.g{stroke:#eceef1}.ax{stroke:#9ca3af}.s1{fill:#2a78d6}.s2{fill:#eb6834}.s3{fill:#1baf7a}.s4{fill:#eda100}.k1{stroke:#2a78d6}.k2{stroke:#eb6834}.k3{stroke:#1baf7a}.k4{stroke:#eda100}.sx{fill:#9ca3af}.k0{stroke:#c9ccd1}.f1{fill:#e4eefb}.f2{fill:#fde9e0}.f3{fill:#dcf4ea}.f4{fill:#fdf1d6}.f0{fill:#f3f4f6}.lb{fill:#fff}.ring{stroke:#fff}.cn{stroke:#c9ccd1}.ln{stroke:#9ca3af;fill:none}.box{fill:#fff;stroke:#c9ccd1}.on{fill:#fff}.ondk{fill:#1f2937}.ah{fill:#9ca3af}.h{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}.r0{fill:#184f95}.r1{fill:#256abf}.r2{fill:#3987e5}.r3{fill:#6da7ec}.r4{fill:#9ec5f4}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){.bg{fill:#1f2023;stroke:#3a3b40}.t{fill:#e5e7eb}.m{fill:#9ca3af}.g{stroke:#2e3035}.ax{stroke:#6b7280}.s1{fill:#3987e5}.s2{fill:#d95926}.sx{fill:#6b7280}.k0{stroke:#4b4f57}.s3{fill:#199e70}.s4{fill:#c98500}.k1{stroke:#3987e5}.k2{stroke:#d95926}.k3{stroke:#199e70}.k4{stroke:#c98500}.f1{fill:#1d2d45}.f2{fill:#3b2519}.f3{fill:#16362b}.f4{fill:#382d12}.f0{fill:#2a2c31}.lb{fill:#1f2023}.ring{stroke:#1f2023}.cn{stroke:#4b4f57}.ln{stroke:#6b7280}.box{fill:#1f2023;stroke:#4b4f57}.ah{fill:#6b7280}.h{stroke:#1f2023}.r0{fill:#b7d3f6}.r1{fill:#86b6ef}.r2{fill:#5598e7}.r3{fill:#2a78d6}.r4{fill:#1c5cab}}
+</style>
+<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0L8,4L0,8z"/></marker></defs>
+<rect class="bg" x="0.5" y="0.5" width="759" height="429" rx="8"/>
+<text class="t" x="20" y="32" font-size="17" font-weight="600">Which source layer includes which</text>
+<text class="m" x="20" y="54" font-size="13">From each directory's #include lines; read across: the row includes the column</text>
+<circle class="s2" cx="672.8" cy="74" r="5"/>
+<text class="t" x="683.8" y="79" font-size="13">upward</text>
+<circle class="s1" cx="585.1999999999999" cy="74" r="5"/>
+<text class="t" x="596.1999999999999" y="79" font-size="13">downward</text>
+<text class="t mono" x="256.0" y="108.0" font-size="12" text-anchor="middle" font-weight="600">app</text>
+<text class="t mono" x="308.0" y="108.0" font-size="12" text-anchor="middle" font-weight="600">server</text>
+<text class="t mono" x="360.0" y="108.0" font-size="12" text-anchor="middle" font-weight="600">model</text>
+<text class="t mono" x="412.0" y="108.0" font-size="12" text-anchor="middle" font-weight="600">ops</text>
+<text class="t mono" x="464.0" y="108.0" font-size="12" text-anchor="middle" font-weight="600">config</text>
+<text class="t mono" x="516.0" y="108.0" font-size="12" text-anchor="middle" font-weight="600">kernels</text>
+<text class="t mono" x="568.0" y="108.0" font-size="12" text-anchor="middle" font-weight="600">core</text>
+<text class="t mono" x="20.0" y="141.0" font-size="13" font-weight="600">app</text>
+<text class="m" x="96.0" y="141.0" font-size="11">executables</text>
+<rect class="lb" x="232.0" y="122.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="284.0" y="122.0" width="48.0" height="30.0" rx="4"/>
+<circle class="s1 ring" cx="308.0" cy="137.0" r="7" stroke-width="2"/>
+<rect class="f0" x="336.0" y="122.0" width="48.0" height="30.0" rx="4"/>
+<circle class="s1 ring" cx="360.0" cy="137.0" r="7" stroke-width="2"/>
+<rect class="f0" x="388.0" y="122.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="440.0" y="122.0" width="48.0" height="30.0" rx="4"/>
+<circle class="s1 ring" cx="464.0" cy="137.0" r="7" stroke-width="2"/>
+<rect class="f0" x="492.0" y="122.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="544.0" y="122.0" width="48.0" height="30.0" rx="4"/>
+<circle class="s1 ring" cx="568.0" cy="137.0" r="7" stroke-width="2"/>
+<text class="t mono" x="20.0" y="175.0" font-size="13" font-weight="600">server</text>
+<text class="m" x="96.0" y="175.0" font-size="11">HTTP, OpenAI API</text>
+<rect class="f0" x="232.0" y="156.0" width="48.0" height="30.0" rx="4"/>
+<rect class="lb" x="284.0" y="156.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="336.0" y="156.0" width="48.0" height="30.0" rx="4"/>
+<circle class="s1 ring" cx="360.0" cy="171.0" r="7" stroke-width="2"/>
+<rect class="f0" x="388.0" y="156.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="440.0" y="156.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="492.0" y="156.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="544.0" y="156.0" width="48.0" height="30.0" rx="4"/>
+<circle class="s1 ring" cx="568.0" cy="171.0" r="7" stroke-width="2"/>
+<text class="t mono" x="20.0" y="209.0" font-size="13" font-weight="600">model</text>
+<text class="m" x="96.0" y="209.0" font-size="11">loader, forward pass</text>
+<rect class="f0" x="232.0" y="190.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="284.0" y="190.0" width="48.0" height="30.0" rx="4"/>
+<rect class="lb" x="336.0" y="190.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="388.0" y="190.0" width="48.0" height="30.0" rx="4"/>
+<circle class="s1 ring" cx="412.0" cy="205.0" r="7" stroke-width="2"/>
+<rect class="f0" x="440.0" y="190.0" width="48.0" height="30.0" rx="4"/>
+<circle class="s1 ring" cx="464.0" cy="205.0" r="7" stroke-width="2"/>
+<rect class="f0" x="492.0" y="190.0" width="48.0" height="30.0" rx="4"/>
+<circle class="s1 ring" cx="516.0" cy="205.0" r="7" stroke-width="2"/>
+<rect class="f0" x="544.0" y="190.0" width="48.0" height="30.0" rx="4"/>
+<circle class="s1 ring" cx="568.0" cy="205.0" r="7" stroke-width="2"/>
+<text class="t mono" x="20.0" y="243.0" font-size="13" font-weight="600">ops</text>
+<text class="m" x="96.0" y="243.0" font-size="11">matvec, attention</text>
+<rect class="f0" x="232.0" y="224.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="284.0" y="224.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="336.0" y="224.0" width="48.0" height="30.0" rx="4"/>
+<circle class="s2 ring" cx="360.0" cy="239.0" r="7" stroke-width="2"/>
+<rect class="lb" x="388.0" y="224.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="440.0" y="224.0" width="48.0" height="30.0" rx="4"/>
+<circle class="s1 ring" cx="464.0" cy="239.0" r="7" stroke-width="2"/>
+<rect class="f0" x="492.0" y="224.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="544.0" y="224.0" width="48.0" height="30.0" rx="4"/>
+<circle class="s1 ring" cx="568.0" cy="239.0" r="7" stroke-width="2"/>
+<text class="t mono" x="20.0" y="277.0" font-size="13" font-weight="600">config</text>
+<text class="m" x="96.0" y="277.0" font-size="11">kernel binding</text>
+<rect class="f0" x="232.0" y="258.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="284.0" y="258.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="336.0" y="258.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="388.0" y="258.0" width="48.0" height="30.0" rx="4"/>
+<rect class="lb" x="440.0" y="258.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="492.0" y="258.0" width="48.0" height="30.0" rx="4"/>
+<circle class="s1 ring" cx="516.0" cy="273.0" r="7" stroke-width="2"/>
+<rect class="f0" x="544.0" y="258.0" width="48.0" height="30.0" rx="4"/>
+<text class="t mono" x="20.0" y="311.0" font-size="13" font-weight="600">kernels</text>
+<text class="m" x="96.0" y="311.0" font-size="11">per ISA</text>
+<rect class="f0" x="232.0" y="292.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="284.0" y="292.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="336.0" y="292.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="388.0" y="292.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="440.0" y="292.0" width="48.0" height="30.0" rx="4"/>
+<circle class="s2 ring" cx="464.0" cy="307.0" r="7" stroke-width="2"/>
+<rect class="lb" x="492.0" y="292.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="544.0" y="292.0" width="48.0" height="30.0" rx="4"/>
+<circle class="s1 ring" cx="568.0" cy="307.0" r="7" stroke-width="2"/>
+<text class="t mono" x="20.0" y="345.0" font-size="13" font-weight="600">core</text>
+<text class="m" x="96.0" y="345.0" font-size="11">types, arena, threads</text>
+<rect class="f0" x="232.0" y="326.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="284.0" y="326.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="336.0" y="326.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="388.0" y="326.0" width="48.0" height="30.0" rx="4"/>
+<rect class="f0" x="440.0" y="326.0" width="48.0" height="30.0" rx="4"/>
+<circle class="s2 ring" cx="464.0" cy="341.0" r="7" stroke-width="2"/>
+<rect class="f0" x="492.0" y="326.0" width="48.0" height="30.0" rx="4"/>
+<rect class="lb" x="544.0" y="326.0" width="48.0" height="30.0" rx="4"/>
+<text class="t" x="608.0" y="128.0" font-size="12" font-weight="600">upward includes:</text>
+<text class="t mono" x="608.0" y="148.0" font-size="12">core → config</text>
+<text class="m" x="608.0" y="162.0" font-size="11">core/isa_check.c</text>
+<text class="t mono" x="608.0" y="178.0" font-size="12">kernels → config</text>
+<text class="m" x="608.0" y="192.0" font-size="11">kernels/common/pk_loop.c</text>
+<text class="t mono" x="608.0" y="208.0" font-size="12">ops → model</text>
+<text class="m" x="608.0" y="222.0" font-size="11">ops/ops.h</text>
+<text class="m" x="20.0" y="386.0" font-size="11">Right of the diagonal, a layer includes one beneath it; config/ml_config.h binds each kernel name to the best ISA's.</text>
+<text class="m" x="20.0" y="401.0" font-size="11">The upward ones take types (ops from model/mlb.h), the build's ISA name (core) and kernel bindings (kernels' generic</text>
+<text class="m" x="20.0" y="416.0" font-size="11">matmul loop): none calls code in a higher layer. tools/ is Python and links to none of this.</text>
+</svg>

@@ -106,12 +106,15 @@ object, or `chat.completion.chunk` events when streaming.
 
 - **One at a time.** Requests are answered in the order they arrive; a request
   waits until the one before it has finished.
-- **The KV cache stays between requests.** When a request's prompt starts with
-  the tokens of the previous one, as the next turn of a chat does, only the new
-  tokens run. This saves time, not tokens: a request gets the same reply from
-  an empty cache. Models with linear-attention layers (Qwen3.5) keep a state
-  that cannot be cut back, so for them only a request that continues all of
-  the previous one reuses it.
+- **The KV cache stays between requests.** It holds the previous request's
+  prompt and reply, and a request skips the longest prefix it shares with them:
+  in the next turn of a chat, everything but the new messages. This saves
+  time, not tokens: a request gets the same reply from an empty cache. Models
+  with linear-attention layers (Qwen3.5) keep a state that cannot be cut back,
+  so for them only a request that continues all of the previous one reuses it.
+
+  ![The KV cache between requests: the next turn skips the cached prompt and reply and runs only the new messages; after an edit, attention-only models skip the prefix up to the edit, while Qwen3.5 runs every token](assets/kv-reuse.svg)
+
 - **Conversations are rendered as `ml_run --chat` renders them,** turn by turn.
   An earlier assistant message is encoded with its turn and closed with the
   template's stop token. If the last message is from the assistant, the reply

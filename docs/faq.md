@@ -140,7 +140,8 @@ Yes: the logits are bit-identical for any thread count and any prompt batch
 size, and greedy decoding (`-T 0`, the default) gives the same text every
 run. The tests check this, and check every kernel against scalar and
 double-precision references and the whole forward pass against a numpy
-reference.
+reference. [Threads](architecture.md#threads) shows why: each output row is
+computed whole by one thread.
 
 ## Which operating systems are supported?
 

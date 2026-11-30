@@ -116,6 +116,8 @@ does not grow with the context.
 
 ## Body
 
+![Llama 3.2 1B in Q4_0 to scale, 663 MiB: the embedding's quants and scales, then 16 layers of 32.6 MiB, each matrix stored as its quants followed by its scales](assets/mlb-map.svg)
+
 The arrays start at offset 256 and come in this order:
 
 ```

@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 430" width="760" height="430" role="img" aria-labelledby="la-title la-desc" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<title id="la-title">Qwen3.5: three linear-attention layers per attention layer</title>
+<desc id="la-desc">Qwen3.5 0.8B's 24 layers: linear, linear, linear, attention, six times. At 4096 positions the six attention layers' F32 KV cache takes 96 MiB and grows with the context (768 MiB at 32768); the 18 linear layers' state is 19.3 MiB at any length.</desc>
+<style>
+.bg{fill:#fff;stroke:#e5e7eb}.t{fill:#1f2937}.m{fill:#6b7280}.g{stroke:#eceef1}.ax{stroke:#9ca3af}.s1{fill:#2a78d6}.s2{fill:#eb6834}.s3{fill:#1baf7a}.s4{fill:#eda100}.k1{stroke:#2a78d6}.k2{stroke:#eb6834}.k3{stroke:#1baf7a}.k4{stroke:#eda100}.sx{fill:#9ca3af}.k0{stroke:#c9ccd1}.f1{fill:#e4eefb}.f2{fill:#fde9e0}.f3{fill:#dcf4ea}.f4{fill:#fdf1d6}.f0{fill:#f3f4f6}.lb{fill:#fff}.ring{stroke:#fff}.cn{stroke:#c9ccd1}.ln{stroke:#9ca3af;fill:none}.box{fill:#fff;stroke:#c9ccd1}.on{fill:#fff}.ondk{fill:#1f2937}.ah{fill:#9ca3af}.h{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}.r0{fill:#184f95}.r1{fill:#256abf}.r2{fill:#3987e5}.r3{fill:#6da7ec}.r4{fill:#9ec5f4}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){.bg{fill:#1f2023;stroke:#3a3b40}.t{fill:#e5e7eb}.m{fill:#9ca3af}.g{stroke:#2e3035}.ax{stroke:#6b7280}.s1{fill:#3987e5}.s2{fill:#d95926}.sx{fill:#6b7280}.k0{stroke:#4b4f57}.s3{fill:#199e70}.s4{fill:#c98500}.k1{stroke:#3987e5}.k2{stroke:#d95926}.k3{stroke:#199e70}.k4{stroke:#c98500}.f1{fill:#1d2d45}.f2{fill:#3b2519}.f3{fill:#16362b}.f4{fill:#382d12}.f0{fill:#2a2c31}.lb{fill:#1f2023}.ring{stroke:#1f2023}.cn{stroke:#4b4f57}.ln{stroke:#6b7280}.box{fill:#1f2023;stroke:#4b4f57}.ah{fill:#6b7280}.h{stroke:#1f2023}.r0{fill:#b7d3f6}.r1{fill:#86b6ef}.r2{fill:#5598e7}.r3{fill:#2a78d6}.r4{fill:#1c5cab}}
+</style>
+<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0L8,4L0,8z"/></marker></defs>
+<rect class="bg" x="0.5" y="0.5" width="759" height="429" rx="8"/>
+<text class="t" x="20" y="32" font-size="17" font-weight="600">Qwen3.5: three linear-attention layers per attention layer</text>
+<text class="m" x="20" y="54" font-size="13">Qwen3.5 0.8B: the attention layers' KV cache grows with the context; the linear layers' state does not</text>
+<rect class="s1" x="645.2" y="68" width="12" height="12" rx="3"/>
+<text class="t" x="662.2" y="79" font-size="13">attention</text>
+<rect class="s3" x="500.00000000000006" y="68" width="12" height="12" rx="3"/>
+<text class="t" x="517.0" y="79" font-size="13">linear attention</text>
+<text class="m" x="20.0" y="112.0" font-size="12" font-weight="600">layers</text>
+<rect class="s3" x="77.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="87.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s3" x="101.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="111.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s3" x="125.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="135.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s1" x="149.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="on" x="159.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">A</text>
+<rect class="s3" x="173.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="183.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s3" x="197.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="207.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s3" x="221.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="231.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s1" x="245.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="on" x="255.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">A</text>
+<rect class="s3" x="269.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="279.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s3" x="293.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="303.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s3" x="317.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="327.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s1" x="341.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="on" x="351.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">A</text>
+<rect class="s3" x="365.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="375.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s3" x="389.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="399.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s3" x="413.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="423.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s1" x="437.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="on" x="447.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">A</text>
+<rect class="s3" x="461.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="471.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s3" x="485.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="495.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s3" x="509.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="519.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s1" x="533.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="on" x="543.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">A</text>
+<rect class="s3" x="557.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="567.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s3" x="581.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="591.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s3" x="605.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="ondk" x="615.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">L</text>
+<rect class="s1" x="629.0" y="96.0" width="21.0" height="26.0" rx="3"/>
+<text class="on" x="639.5" y="113.0" font-size="11" text-anchor="middle" font-weight="600">A</text>
+<text class="m" x="660.0" y="113.0" font-size="11">24 layers</text>
+<line class="g" x1="80.0" y1="350.0" x2="550.0" y2="350.0" stroke-width="1"/>
+<text class="m" x="72.0" y="354.0" font-size="11" text-anchor="end">0</text>
+<line class="g" x1="80.0" y1="305.0" x2="550.0" y2="305.0" stroke-width="1"/>
+<text class="m" x="72.0" y="309.0" font-size="11" text-anchor="end">200</text>
+<line class="g" x1="80.0" y1="260.0" x2="550.0" y2="260.0" stroke-width="1"/>
+<text class="m" x="72.0" y="264.0" font-size="11" text-anchor="end">400</text>
+<line class="g" x1="80.0" y1="215.0" x2="550.0" y2="215.0" stroke-width="1"/>
+<text class="m" x="72.0" y="219.0" font-size="11" text-anchor="end">600</text>
+<line class="g" x1="80.0" y1="170.0" x2="550.0" y2="170.0" stroke-width="1"/>
+<text class="m" x="72.0" y="174.0" font-size="11" text-anchor="end">800</text>
+<text class="m" x="80.0" y="368.0" font-size="11" text-anchor="middle">0</text>
+<text class="m" x="197.5" y="368.0" font-size="11" text-anchor="middle">8K</text>
+<text class="m" x="315.0" y="368.0" font-size="11" text-anchor="middle">16K</text>
+<text class="m" x="432.5" y="368.0" font-size="11" text-anchor="middle">24K</text>
+<text class="m" x="550.0" y="368.0" font-size="11" text-anchor="middle">32K</text>
+<line class="ax" x1="80.0" y1="350.0" x2="550.0" y2="350.0" stroke-width="1"/>
+<text class="m" x="315.0" y="386.0" font-size="12" text-anchor="middle">context (positions)</text>
+<text class="m" x="20.0" y="158.0" font-size="12">MiB per sequence</text>
+<path class="k1" d="M80.0,350.0L550.0,177.2" stroke-width="2" fill="none"/>
+<path class="k3" d="M80.0,345.7L550.0,345.7" stroke-width="2" fill="none"/>
+<circle class="s1 ring" cx="138.8" cy="328.4" r="5" stroke-width="2"/>
+<text class="t h" x="148.8" y="332.4" font-size="11">96 MiB at 4096</text>
+<text class="t" x="558.0" y="181.2" font-size="11">KV cache, 6 layers: 768 MiB</text>
+<text class="t" x="558.0" y="341.7" font-size="11">state, 18 layers: 19.3 MiB</text>
+<text class="m" x="20.0" y="401.0" font-size="11">F32 cache (the default); --kv f16 halves it and --kv q8 cuts it about 3.8×. A linear layer's work per token stays the same</text>
+<text class="m" x="20.0" y="416.0" font-size="11">too: it updates a fixed dk × dv state per value head instead of reading every earlier position.</text>
+</svg>

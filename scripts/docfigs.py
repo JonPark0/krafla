@@ -487,12 +487,598 @@ def isa_ladder():
     return close(out)
 
 
+# --------------------------------------------------------- server KV cache
+
+def kv_reuse():
+    """server/engine.c srv_generate: the cache keeps the tokens fed so far (the
+    prompt, then each reply token as it is fed back; the stop token is sampled,
+    never fed). A request reuses the longest common prefix with them, but runs
+    its last prompt token for the logits; with linear-attention layers a
+    prefix shorter than the cache is not reused (the state cannot be cut back)."""
+    W, H = 760, 452
+    out = svg_head("kv", W, H, "The server's KV cache between requests",
+                   "A request skips the longest prefix it shares with the tokens already in the cache",
+                   "Request 1: system and user tokens, then the reply; the cache keeps all of them but the "
+                   "stop token. Request 2, the next turn: the same tokens plus the reply re-encoded, the "
+                   "turn's end and a new user message; the shared prefix is skipped, the rest runs. "
+                   "Request 2 after an earlier message was edited: models with attention only skip the "
+                   "prefix up to the edit; Qwen3.5, with linear-attention layers, runs every token.",
+                   (("sx", "skipped (in the cache)", "bar"), ("s1", "runs", "bar"), ("s2", "reply", "bar")))
+    x0, cw, ch = 172, 17, 20
+    sys_, u1, r1, eot, u2, hdr = 5, 7, 6, 1, 6, 2
+
+    def strip(y, label, sub, cells, note=None):
+        out.append(text(20, y + 14, label, 13, "t", weight=600))
+        if sub:
+            out.append(text(20, y + 30, sub, 11, "m"))
+        x = x0
+        for kind, n, tag in cells:
+            cls = {"skip": "sx", "run": "s1", "reply": "s2", "cache": "f0 cn"}[kind]
+            for i in range(n):
+                extra = ' stroke-width="1"' if kind == "cache" else ""
+                out.append(rect(x + i * cw + 1, y, cw - 2, ch, cls, 3, extra))
+            if tag:
+                out.append(text(x + n * cw / 2, y - 5, tag, 10, "m", "middle"))
+            x += n * cw + 6
+        if note:
+            out.append(text(x0, y + ch + 16, note, 11, "m"))
+        return x
+
+    y = 108
+    end = strip(y, "Request 1", "an empty cache", [("run", sys_, "system"), ("run", u1, "user 1"),
+                                                   ("reply", r1, "reply 1")],
+                "the cache keeps the prompt and the reply; the stop token is sampled, never fed back")
+    out.append(text(end + 4, y + 14, "→ stop", 11, "m"))
+    y += 84
+    strip(y, "Request 2", "the next turn", [("skip", sys_, "system"), ("skip", u1, "user 1"),
+                                            ("skip", r1, "reply 1"), ("run", eot, "end"),
+                                            ("run", u2, "user 2"), ("run", hdr, "asst.")],
+          "only the new tokens run; the last prompt token always runs, for its logits")
+    y += 84
+    strip(y, "Request 2", "user 1 edited (attention)", [("skip", sys_, "system"), ("skip", 3, "user 1′"),
+                                                        ("run", u1 - 3, ""), ("run", r1, "reply 1"),
+                                                        ("run", eot, ""), ("run", u2, "user 2"), ("run", hdr, "")],
+          "the prefix up to the edit is skipped; the cached positions after it are overwritten")
+    y += 84
+    strip(y, "Request 2", "the same, Qwen3.5", [("run", sys_, "system"), ("run", u1, "user 1′"),
+                                                ("run", r1, "reply 1"), ("run", eot, ""), ("run", u2, "user 2"),
+                                                ("run", hdr, "")],
+          "linear-attention state cannot be cut back to a shorter prefix: every token runs")
+    out.append(text(20, H - 14, "Schematic token counts. The reply is re-encoded from the request's text, so it is "
+                    "skipped only where its tokens match the ones generated.", 11, "m"))
+    return close(out)
+
+
+# ------------------------------------------------------ prefill tiles of tokens
+
+def prefill_tiles():
+    """Tile sizes from the kernels (kernels/x86_pack.h PK_TILE, the AVX-512 VNNI
+    six-token tiles, PK_TILE in the NEON kernels): checked by tile_sizes()."""
+    tiles = tile_sizes()
+    W, H, G, T = 760, 410, 6, 8
+    out = svg_head("pf", W, H, "Decode against prefill: tokens per weight load",
+                   "Each square is one packed weight vector times one token; a colored run is one load",
+                   f"Decoding one token loads each packed weight vector for that token alone. Prefill loads it "
+                   f"once for a tile of tokens: {tiles['x86']} on x86 builds, {tiles['avx512vnni']} with AVX-512 "
+                   f"VNNI, {tiles['neon']} with plain NEON and {tiles['dotprod']} with NEON dotprod, i8mm and SVE.")
+    cw, ch = 30, 24
+
+    def grid(x0, y0, title, sub, tile):
+        out.append(text(x0, y0 - 30, title, 13, "t", weight=600))
+        out.append(text(x0, y0 - 14, sub, 11, "m"))
+        for t in range(T):
+            out.append(text(x0 + 70 + t * cw + cw / 2, y0 + 12, f"t{t}", 10, "m", "middle"))
+        for r in range(G):
+            y = y0 + 22 + r * (ch + 6)
+            out.append(text(x0 + 62, y + 16, f"w{r}", 11, "m", "end"))
+            for t0 in range(0, T, tile):
+                n = min(tile, T - t0)
+                cls = "s1" if tile == 1 else ("s1", "s2")[(t0 // tile) % 2]
+                out.append(rect(x0 + 70 + t0 * cw + 1, y, n * cw - 2, ch, cls, 4, ' opacity="0.85"'))
+                for t in range(t0, t0 + n):
+                    cx = x0 + 70 + t * cw + cw / 2
+                    out.append(f'<circle class="on" cx="{cx:.1f}" cy="{y + ch / 2:.1f}" r="2.5"/>')
+        loads = G * ((T + tile - 1) // tile)
+        out.append(text(x0 + 70, y0 + 22 + G * (ch + 6) + 14, f"{loads} loads for {G * T} products", 12, "t",
+                        weight=600))
+
+    grid(30, 128, "Decode: token by token", "every token loads every weight vector again", 1)
+    grid(400, 128, f"Prefill: tiles of {tiles['x86']} tokens (x86)", "one load feeds the whole tile", tiles["x86"])
+    out.append(text(20, H - 44, f"Tile sizes: {tiles['x86']} tokens on the x86 builds, {tiles['avx512vnni']} with "
+                    f"AVX-512 VNNI, {tiles['neon']} with plain NEON, {tiles['dotprod']} with NEON dotprod, i8mm and "
+                    "SVE. Prompts run", 11, "m"))
+    out.append(text(20, H - 29, "in batches of up to 128 tokens; more products per load makes the kernel bound by "
+                    "arithmetic, not memory.", 11, "m"))
+    out.append(text(20, H - 14, "Per token the arithmetic is the decoder's, in the same order: batched and "
+                    "token-by-token logits are bit-identical.", 11, "m"))
+    return close(out)
+
+
+def tile_sizes():
+    """Tokens per tile, read from the kernels."""
+    def read(path):
+        with open(os.path.join(ROOT, path), encoding="utf-8") as f:
+            return f.read()
+    x86 = int(re.search(r"#define PK_TILE (\d+)", read("kernels/x86_pack.h")).group(1))
+    avx512 = 6 if "PK_TILES6" in read("kernels/avx512vnni/k_avx512vnni.c") else x86
+    neon = int(re.search(r"#define PK_TILE (\d+)", read("kernels/neon/k_neon.c")).group(1))
+    dot = int(re.search(r"#define PK_TILE (\d+)", read("kernels/neon_dotprod/k_neon_dotprod.c")).group(1))
+    i8 = int(re.search(r"#define PK_TILE (\d+)", read("kernels/neon_i8mm/k_neon_i8mm.c")).group(1))
+    if i8 != dot:
+        raise RuntimeError(f"docfigs.py: i8mm tiles ({i8}) differ from dotprod's ({dot})")
+    return {"x86": x86, "avx512vnni": avx512, "neon": neon, "dotprod": dot}
+
+
+# -------------------------------------------------------- threads, same bits
+
+def threads():
+    """ops/ops.c: rows are split in contiguous chunks, aligned to the pack group,
+    and each output row is computed by one thread, in the same order whatever
+    the thread count (PARALLEL_MIN_WEIGHTS: smaller products run on the caller)."""
+    with open(os.path.join(ROOT, "ops", "ops.c"), encoding="utf-8") as f:
+        src = f.read()
+    small = int(re.search(r"#define PARALLEL_MIN_WEIGHTS \(1 << (\d+)\)", src).group(1))
+    W, H, R, G = 760, 352, 32, 4
+    out = svg_head("th", W, H, "Why -t 1 and -t 4 give the same bits",
+                   "Threads split a matrix by rows; each output row is computed whole by one thread",
+                   "Matrix rows are split into contiguous chunks, multiples of the pack group, one per thread. "
+                   "Each row's dot product runs block by block in the same order on any thread, so the output "
+                   f"does not depend on the thread count. Products below 2^{small} weights run on the calling thread.",
+                   tuple((("s1", "s2", "s3", "s4")[t], f"thread {t}", "bar") for t in range(4)))
+    x0, cw, ch = 150, 16, 26
+
+    def row_strip(y, nt, label):
+        out.append(text(20, y + 17, label, 13, "t", weight=600))
+        chunk = -(-R // nt)
+        chunk = -(-chunk // G) * G
+        for r in range(R):
+            t = r // chunk
+            out.append(rect(x0 + r * cw + 1, y, cw - 2, ch, ("s1", "s2", "s3", "s4")[t], 3))
+        for t in range(nt):
+            r0, r1 = t * chunk, min(R, (t + 1) * chunk)
+            if r0 < R:
+                out.append(text(x0 + (r0 + r1) / 2 * cw, y + ch + 14, f"rows {r0}–{r1 - 1}", 10, "m", "middle"))
+
+    row_strip(100, 1, "-t 1")
+    row_strip(160, 4, "-t 4")
+    out.append(text(x0 + R * cw + 8, 117, "output rows y[r]", 11, "m"))
+    # one row, zoomed
+    y = 236
+    out.append(text(20, y + 4, "One row", 13, "t", weight=600))
+    out.append(text(20, y + 20, "on any thread", 11, "m"))
+    bx = x0
+    for b in range(8):
+        out.append(rect(bx, y - 10, 52, 30, "f1 k1", 4, ' stroke-width="1"'))
+        out.append(text(bx + 26, y + 9, f"block {b}", 10, "t", "middle"))
+        if b < 7:
+            out.append(line(bx + 52, y + 5, bx + 62, y + 5, "ln", 1.2, True))
+        bx += 62
+    out.append(text(x0, y + 40, "each block's int32 sum is scaled and added in float, in an order fixed by the "
+                    "kernel, not by -t", 11, "m"))
+    out.append(text(20, H - 44, f"Matrix products below 2^{small} weights, and small attention steps, run on the "
+                    "calling thread alone; attention splits by head.", 11, "m"))
+    out.append(text(20, H - 29, "No output element is shared between threads, so no reduction order depends on "
+                    "-t: logits are bit-identical for any thread", 11, "m"))
+    out.append(text(20, H - 14, "count (and any --batch). Builds for different ISAs may differ slightly: their "
+                    "kernels add floats in another order.", 11, "m"))
+    return close(out)
+
+
+# ------------------------------------------------------------- .mlb file map
+
+# Llama 3.2 1B (meta-llama/Llama-3.2-1B-Instruct config.json): its Q4 file with
+# f16 scales is the user guide's 663 MiB.
+LLAMA32_1B = dict(dim=2048, n_layers=16, n_heads=32, n_kv_heads=8, hidden_dim=8192, vocab=128256,
+                  shared_classifier=1)
+
+
+def mlb_layout(cfg, wtype="q4", scales="f16"):
+    """[(name, offset, nbytes)] of every array write_mlb would write for cfg,
+    from the shapes alone (tests/test_docs.py checks it against write_mlb)."""
+    hd = mlb.head_dim(cfg)
+    qd, kvd = cfg["n_heads"] * hd, cfg["n_kv_heads"] * hd
+    z = lambda *shape: np.broadcast_to(np.float32(0), shape)          # noqa: E731
+    shapes = {"attn_norm": (cfg["dim"],), "wq": (qd, cfg["dim"]), "wk": (kvd, cfg["dim"]),
+              "wv": (kvd, cfg["dim"]), "wo": (cfg["dim"], qd), "ffn_norm": (cfg["dim"],),
+              "w1": (cfg["hidden_dim"], cfg["dim"]), "w2": (cfg["dim"], cfg["hidden_dim"]),
+              "w3": (cfg["hidden_dim"], cfg["dim"])}
+    w = {"tok_emb": z(cfg["vocab"], cfg["dim"]), "final_norm": z(cfg["dim"]),
+         "layers": [{k: z(*v) for k, v in shapes.items()} for _ in range(cfg["n_layers"])]}
+    if not cfg.get("shared_classifier"):
+        w["wcls"] = z(cfg["vocab"], cfg["dim"])
+    mask = mlb.q8_mask(cfg.get("q8", ())) if wtype == "q4" else 0
+    sb = 2 if scales == "f16" else 4
+    off = mlb.HEADER_SIZE
+    out = []
+
+    def put(name, n):
+        nonlocal off
+        out.append((name, off, n))
+        off += n + (-n % mlb.ALIGN)
+
+    for name, kind, arr in mlb._order(cfg, w):
+        if kind == "f":
+            put(name, 4 * arr.size)
+            continue
+        t = mlb.matrix_type(name.split(".")[-1], mlb.WTYPES[wtype], mask, bool(cfg.get("shared_classifier")))
+        put(name + ".q", arr.size if t == mlb.WTYPES["q8"] else arr.size // 2)
+        put(name + ".d", arr.size // mlb.QK * sb)
+    return out
+
+
+def mlb_map():
+    lay = mlb_layout(LLAMA32_1B)
+    total = lay[-1][1] + lay[-1][2]
+    MiB = 2 ** 20
+    W, H = 760, 336
+    out = svg_head("mm", W, H, "An .mlb file, to scale: Llama 3.2 1B in Q4_0",
+                   f"{total / MiB:.0f} MiB: a 256-byte header, then every array in order, each padded to 64 bytes",
+                   f"Llama 3.2 1B Q4_0 with f16 scales, {total / MiB:.0f} MiB: the 256-byte header, the embedding "
+                   "(quants then scales), 16 layers of norms and matrices, the final norm; the classifier is the "
+                   "embedding. Below, one layer to scale: wq, wk, wv, wo, then w1, w2, w3, each as quants then scales.")
+    x0, x1 = 20, W - 20
+    sx = (x1 - x0) / total
+
+    def seg(y, a, n, cls, label=None, h=30):
+        out.append(rect(x0 + a * sx, y, max(n * sx - 1, 1), h, cls, 2))
+        if label and n * sx > 7 * len(label) + 6:
+            out.append(text(x0 + (a + n / 2) * sx, y + h / 2 + 4, label, 11, "on" if cls[:1] == "s" else "t",
+                            "middle"))
+
+    y = 112
+    emb_q = next(v for v in lay if v[0] == "tok_emb.q")
+    emb_d = next(v for v in lay if v[0] == "tok_emb.d")
+    seg(y, emb_q[1], emb_q[2], "s1")
+    seg(y, emb_d[1], emb_d[2], "s2")
+    L = LLAMA32_1B["n_layers"]
+    for i in range(L):
+        a = next(v[1] for v in lay if v[0] == f"layers.{i}.attn_norm")
+        b = next(v[1] + v[2] for v in lay if v[0] == f"layers.{i}.w3.d")
+        seg(y, a, b - a, "f1 k1" if i % 2 == 0 else "f3 k3", str(i) if (b - a) * sx > 14 else None)
+    out.append(text(x0, y - 8, f"tok_emb {(emb_q[2] + emb_d[2]) / MiB:.0f} MiB", 11, "m"))
+    first = next(v[1] for v in lay if v[0] == "layers.0.attn_norm")
+    out.append(text(x0 + first * sx, y - 8, f"layers 0–{L - 1}, {(lay[-1][1] - first) / L / MiB:.1f} MiB each; "
+                    "then final_norm", 11, "m"))
+    # one layer zoomed
+    la = [v for v in lay if v[0].startswith("layers.0.")]
+    a0, a1 = la[0][1], la[-1][1] + la[-1][2]
+    zy = 196
+    out.append(f'<path class="ln" d="M{x0 + a0 * sx:.1f},{y + 31}L{x0},{zy - 6}M{x0 + a1 * sx:.1f},{y + 31}'
+               f'L{x1},{zy - 6}" stroke-width="1"/>')
+    zx = (x1 - x0) / (a1 - a0)
+    for name, off, n in la:
+        key = name.split(".")[2]
+        cls = "s2" if name.endswith(".d") else ("sx" if key.endswith("norm") else "s1")
+        out.append(rect(x0 + (off - a0) * zx, zy, max(n * zx - 1, 1), 34, cls, 2))
+        if name.endswith(".q") and n * zx > 30:
+            out.append(text(x0 + (off - a0 + n / 2) * zx, zy + 21, key, 12, "on", "middle", 600))
+    out.append(text(x0, zy + 52, f"layer 0 to scale, {(a1 - a0) / MiB:.1f} MiB: attn_norm, wq, wk, wv, wo, "
+                    "ffn_norm, w1, w2, w3", 11, "m"))
+    out.append(rect(x0, zy + 66, 12, 12, "s1", 3))
+    out.append(text(x0 + 17, zy + 77, "quants (q): 16 bytes per 32 weights", 12, "t"))
+    out.append(rect(x0 + 260, zy + 66, 12, 12, "s2", 3))
+    out.append(text(x0 + 277, zy + 77, "scales (d): 2 bytes per 32 weights", 12, "t"))
+    out.append(rect(x0 + 520, zy + 66, 12, 12, "sx", 3))
+    out.append(text(x0 + 537, zy + 77, "norms: f32 (too thin to see)", 12, "t"))
+    out.append(text(20, H - 29, "Each matrix is two arrays, all its quants and then all its scales; the loader maps "
+                    "the file and checks that every", 11, "m"))
+    out.append(text(20, H - 14, "array the header implies fits. A tied classifier (as here) is not stored a second "
+                    "time.", 11, "m"))
+    return close(out)
+
+
+# ---------------------------------------------------------------- tokenizer
+
+# Qwen2.5's tokenizer (Qwen/Qwen2.5-0.5B-Instruct tokenizer.json) on this text:
+# the ids are build/*/ml_tok's, and a Python run of the same merges gives the
+# same; "Krafla" is not in the vocabulary, the other pieces are whole tokens.
+TOK_TEXT = "<|im_start|>user\nKrafla runs 1B models"
+TOK_PIECES = [("<|im_start|>", 151644, "added"), ("user", 872, "whole"), ("\n", 198, "whole"),
+              ("Krafla", None, "merge"), (" runs", 8473, "whole"), (" ", 220, "whole"), ("1", 16, "whole"),
+              ("B", 33, "whole"), (" models", 4119, "whole")]
+TOK_MERGES = [["K", "r", "a", "f", "l", "a"], ["K", "ra", "f", "l", "a"], ["K", "ra", "fl", "a"]]
+TOK_MERGED = [("K", 42), ("ra", 956), ("fl", 1489), ("a", 64)]
+
+
+def tokenizer():
+    W, H = 760, 478
+    out = svg_head("tk", W, H, "How text becomes tokens (byte-level BPE)",
+                   "Qwen2.5's tokenizer: added tokens, then the pre-split, then merges inside each piece",
+                   "The text '<|im_start|>user, newline, Krafla runs 1B models'. Step 1 cuts out the added "
+                   "token <|im_start|>. Step 2 splits the rest by the pre-tokenizer regex: user, newline, "
+                   "Krafla, ' runs', ' ', 1, B, ' models' (digits one by one for Qwen2). Step 3: a piece that "
+                   "is a whole token stays; Krafla starts as six bytes and merges to K ra fl a. Ids 151644 872 "
+                   "198 42 956 1489 64 8473 220 16 33 4119.")
+
+    def show(s):
+        return s.replace("\n", "\\n").replace(" ", "·")
+
+    def chip(x, y, label, cls, w=None, sub=None):
+        w = w or max(26, 7.6 * len(label) + 14)
+        out.append(rect(x, y, w, 26, cls, 5, ' stroke-width="1"'))
+        out.append(text(x + w / 2, y + 17, label, 12, "t mono", "middle"))
+        if sub is not None:
+            out.append(text(x + w / 2, y + 42, str(sub), 11, "m", "middle"))
+        return x + w + 6
+
+    def step(y, n, title, sub):
+        out.append(text(20, y + 17, f"{n}", 15, "t", weight=700))
+        out.append(text(40, y + 12, title, 13, "t", weight=600))
+        out.append(text(40, y + 28, sub, 11, "m"))
+
+    x0 = 220
+    y = 88
+    out.append(text(20, y + 17, "text", 13, "m", weight=600))
+    chip(x0, y, show(TOK_TEXT), "box")
+    y = 138
+    step(y, 1, "Added tokens", "cut out first, as is")
+    x = chip(x0, y, TOK_PIECES[0][0], "f2 k2")
+    chip(x, y, show("".join(p for p, _, _ in TOK_PIECES[1:])), "box")
+    y = 188
+    step(y, 2, "Pre-split", "regex; Qwen2: digits one by one")
+    x = x0
+    for piece, _, kind in TOK_PIECES[1:]:
+        x = chip(x, y, show(piece), "f1 k1" if kind == "whole" else "f3 k3")
+    y = 238
+    step(y, 3, "Merges", "lowest-ranked pair first")
+    x = x0
+    for i, syms in enumerate(TOK_MERGES):
+        xx = x
+        for sym in syms:
+            xx = chip(xx, y + i * 34, sym, "f3 k3", w=max(24, 9 * len(sym) + 12)) - 2
+        if i < len(TOK_MERGES) - 1:
+            out.append(line(x - 14, y + i * 34 + 26, x - 14, y + i * 34 + 36, "ln", 1.2, True))
+    out.append(text(x0 + 250, y + 17, "“Krafla” is not in the vocabulary: its six bytes", 11, "m"))
+    out.append(text(x0 + 250, y + 31, "merge where the merge list allows; every other", 11, "m"))
+    out.append(text(x0 + 250, y + 45, "piece above is one token already and skips this", 11, "m"))
+    y = 372
+    out.append(text(20, y - 10, "token ids", 13, "m", weight=600))
+    x = 20
+    for piece, tid, kind in TOK_PIECES:
+        if kind == "merge":
+            for sym, t in TOK_MERGED:
+                x = chip(x, y, sym, "f3 k3", w=max(24, 9 * len(sym) + 12), sub=t)
+        else:
+            x = chip(x, y, show(piece), "f2 k2" if kind == "added" else "f1 k1", sub=tid)
+    out.append(text(20, H - 29, "· marks a space and \\n a newline; ids from Krafla's ml_tok. SmolLM2 splits with "
+                    "GPT-2's regex (digits one by one too);", 11, "m"))
+    out.append(text(20, H - 14, "SentencePiece tokenizers (Llama 2, TinyLlama) mark spaces with ▁ and skip the "
+                    "regex.", 11, "m"))
+    return close(out)
+
+
+# ----------------------------------------------------- source layers, includes
+
+LAYERS = ("app", "server", "model", "ops", "config", "kernels", "core")
+LAYER_NOTE = {"app": "executables", "server": "HTTP, OpenAI API", "model": "loader, forward pass",
+              "ops": "matvec, attention", "config": "kernel binding", "kernels": "per ISA",
+              "core": "types, arena, threads"}
+
+
+def include_graph():
+    """{(from layer, to layer): first file} of the #include "dir/..." lines in the C sources."""
+    edges = {}
+    for d in LAYERS:
+        for root, _, files in os.walk(os.path.join(ROOT, d)):
+            for fn in sorted(files):
+                if not fn.endswith((".c", ".h")):
+                    continue
+                path = os.path.join(root, fn)
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    for m in re.finditer(r'^\s*#\s*include\s+"([a-z_]+)/', f.read(), re.M):
+                        t = m.group(1)
+                        if t in LAYERS and t != d:
+                            edges.setdefault((d, t), os.path.relpath(path, ROOT))
+    return edges
+
+
+def layers():
+    edges = include_graph()
+    n = len(LAYERS)
+    W, H = 760, 430
+    up = sorted((a, b, f) for (a, b), f in edges.items() if LAYERS.index(b) < LAYERS.index(a))
+    out = svg_head("lyr", W, H, "Which source layer includes which",
+                   "From each directory's #include lines; read across: the row includes the column",
+                   "Layers from top to bottom: " + ", ".join(LAYERS) + ". Includes downward: "
+                   + "; ".join(f"{a} to {b}" for (a, b) in sorted(edges) if (a, b, edges[(a, b)]) not in up)
+                   + ". Upward: " + "; ".join(f"{a} to {b} ({f})" for a, b, f in up) + ".",
+                   (("s1", "downward", "dot"), ("s2", "upward", "dot")))
+    left, top, cw = 230, 120, 52
+    for j, b in enumerate(LAYERS):
+        out.append(text(left + j * cw + cw / 2, top - 12, b, 12, "t mono", "middle", 600))
+    for i, a in enumerate(LAYERS):
+        y = top + i * 34
+        out.append(text(20, y + 21, a, 13, "t mono", weight=600))
+        out.append(text(96, y + 21, LAYER_NOTE[a], 11, "m"))
+        for j, b in enumerate(LAYERS):
+            x = left + j * cw
+            out.append(rect(x + 2, y + 2, cw - 4, 30, "f0" if i != j else "lb", 4))
+            if (a, b) in edges:
+                cls = "s2" if j < i else "s1"
+                out.append(f'<circle class="{cls} ring" cx="{x + cw / 2:.1f}" cy="{y + 17:.1f}" r="7" '
+                           'stroke-width="2"/>')
+    out.append(text(left + n * cw + 14, top + 8, "upward includes:", 12, "t", weight=600))
+    for k, (a, b, f) in enumerate(up):
+        out.append(text(left + n * cw + 14, top + 28 + k * 30, f"{a} → {b}", 12, "t mono"))
+        out.append(text(left + n * cw + 14, top + 42 + k * 30, f, 11, "m"))
+    out.append(text(20, H - 44, "Right of the diagonal, a layer includes one beneath it; config/ml_config.h binds "
+                    "each kernel name to the best ISA's.", 11, "m"))
+    out.append(text(20, H - 29, "The upward ones take types (ops from model/mlb.h), the build's ISA name (core) and "
+                    "kernel bindings (kernels' generic", 11, "m"))
+    out.append(text(20, H - 14, "matmul loop): none calls code in a higher layer. tools/ is Python and links to none "
+                    "of this.", 11, "m"))
+    return close(out)
+
+
+# ------------------------------------------------- Qwen3.5 linear attention
+
+# Qwen/Qwen3.5-0.8B config.json (text_config): layer_types, then the sizes the
+# runtime's buffers take (model/transformer.c: the KV cache of the attention
+# layers; per linear layer, lin_channels * (lin_conv - 1) convolution floats and
+# lin_nv * dk * dv state floats).
+QWEN35_08B = dict(layer_types="LLLA" * 6, n_kv_heads=2, head_dim=256, lin_k_heads=16, lin_v_heads=16,
+                  lin_dk=128, lin_dv=128, lin_conv=4)
+
+
+def qwen35_memory(c, ctx, kv_bytes=4):
+    """(KV cache bytes of the attention layers at ctx positions, state bytes of the linear layers)."""
+    n_attn = c["layer_types"].count("A")
+    n_lin = c["layer_types"].count("L")
+    kv = n_attn * 2 * c["n_kv_heads"] * c["head_dim"] * ctx * kv_bytes
+    channels = 2 * c["lin_k_heads"] * c["lin_dk"] + c["lin_v_heads"] * c["lin_dv"]
+    state = n_lin * (channels * (c["lin_conv"] - 1) + c["lin_v_heads"] * c["lin_dk"] * c["lin_dv"]) * 4
+    return kv, state
+
+
+def linear_attention():
+    c = QWEN35_08B
+    MiB = 2 ** 20
+    W, H = 760, 430
+    kv4k, state = qwen35_memory(c, 4096)
+    kv32k, _ = qwen35_memory(c, 32768)
+    out = svg_head("la", W, H, "Qwen3.5: three linear-attention layers per attention layer",
+                   "Qwen3.5 0.8B: the attention layers' KV cache grows with the context; the linear layers' "
+                   "state does not",
+                   f"Qwen3.5 0.8B's 24 layers: linear, linear, linear, attention, six times. At 4096 positions the "
+                   f"six attention layers' F32 KV cache takes {kv4k / MiB:.0f} MiB and grows with the context "
+                   f"({kv32k / MiB:.0f} MiB at 32768); the 18 linear layers' state is {state / MiB:.1f} MiB at "
+                   "any length.",
+                   (("s3", "linear attention", "bar"), ("s1", "attention", "bar")))
+    x0, cw = 76, 24
+    out.append(text(20, 112, "layers", 12, "m", weight=600))
+    for i, t in enumerate(c["layer_types"]):
+        cls = "s3" if t == "L" else "s1"
+        out.append(rect(x0 + i * cw + 1, 96, cw - 3, 26, cls, 3))
+        out.append(text(x0 + i * cw + cw / 2 - 0.5, 113, t, 11, "on" if t == "A" else "ondk", "middle", 600))
+    out.append(text(x0 + 24 * cw + 8, 113, "24 layers", 11, "m"))
+    # memory against context
+    left, top, pw, ph = 80, 170, 470, 180
+    xmax = 32768
+    ymax = 800
+    X = lambda t: left + t / xmax * pw                                   # noqa: E731
+    Y = lambda b: top + ph - b / MiB / ymax * ph                         # noqa: E731
+    for v in range(0, ymax + 1, 200):
+        out.append(line(left, Y(v * MiB), left + pw, Y(v * MiB), "g", 1))
+        out.append(text(left - 8, Y(v * MiB) + 4, f"{v}", 11, "m", "end"))
+    for t in (0, 8192, 16384, 24576, 32768):
+        out.append(text(X(t), top + ph + 18, f"{t // 1024}K" if t else "0", 11, "m", "middle"))
+    out.append(line(left, top + ph, left + pw, top + ph, "ax", 1))
+    out.append(text(left + pw / 2, top + ph + 36, "context (positions)", 12, "m", "middle"))
+    out.append(text(20, top - 12, "MiB per sequence", 12, "m"))
+    out.append(f'<path class="k1" d="M{X(0):.1f},{Y(0):.1f}L{X(xmax):.1f},{Y(kv32k):.1f}" stroke-width="2" '
+               'fill="none"/>')
+    out.append(f'<path class="k3" d="M{X(0):.1f},{Y(state):.1f}L{X(xmax):.1f},{Y(state):.1f}" stroke-width="2" '
+               'fill="none"/>')
+    out.append(f'<circle class="s1 ring" cx="{X(4096):.1f}" cy="{Y(kv4k):.1f}" r="5" stroke-width="2"/>')
+    out.append(text(X(4096) + 10, Y(kv4k) + 4, f"{kv4k / MiB:.0f} MiB at 4096", 11, "t h"))
+    out.append(text(X(xmax) + 8, Y(kv32k) + 4, f"KV cache, 6 layers: {kv32k / MiB:.0f} MiB", 11, "t"))
+    out.append(text(X(xmax) + 8, Y(state) - 4, f"state, 18 layers: {state / MiB:.1f} MiB", 11, "t"))
+    out.append(text(20, H - 29, "F32 cache (the default); --kv f16 halves it and --kv q8 cuts it about 3.8×. A "
+                    "linear layer's work per token stays the same", 11, "m"))
+    out.append(text(20, H - 14, "too: it updates a fixed dk × dv state per value head instead of reading every "
+                    "earlier position.", 11, "m"))
+    return close(out)
+
+
+# ------------------------------------------------------------ CI workflows
+
+# (lane, workflow file, note) as the figure draws them; workflow_layout() checks
+# the files, their triggers and their calls against .github/workflows.
+WORKFLOW_LANES = (
+    ("pull request", "push", [("ci.yml", "three jobs: x86 and ARM under qemu, AArch64, Windows MSVC"),
+                              ("pr-footer.yml", "")]),
+    ("push to main", "push", [("ci.yml", "the same jobs"), ("auto-release.yml", "when ML_VERSION is new"),
+                              ("wiki.yml", "when README or docs/ change"), ("indexnow.yml", "when docs/ change")]),
+    ("tag v*", "push", [("release.yml", "binaries, archives and notes")]),
+    ("by hand", "workflow_dispatch", [("hf-models.yml", "convert, measure, upload"), ("bench.yml", ""),
+                                      ("compare.yml", "")]),
+)
+WORKFLOW_CALLS = {"auto-release.yml": "release.yml", "release.yml": "zenodo-doi.yml",
+                  "hf-models.yml": "hf-collection.yml"}
+
+
+def workflow_info():
+    """{file: (name, set of trigger keys, called file or None)} from .github/workflows."""
+    d = os.path.join(ROOT, ".github", "workflows")
+    info = {}
+    for fn in sorted(os.listdir(d)):
+        if not fn.endswith(".yml"):
+            continue
+        with open(os.path.join(d, fn), encoding="utf-8") as f:
+            src = f.read()
+        name = re.search(r"^name: (.+)$", src, re.M).group(1).strip()
+        on = re.search(r"^on:\n((?:[ \t].*\n|\n)*)", src, re.M).group(1)
+        triggers = set(re.findall(r"^  ([a-z_]+):", on, re.M))
+        call = re.search(r"uses: \./\.github/workflows/([\w.-]+)", src)
+        info[fn] = (name, triggers, call.group(1) if call else None)
+    return info
+
+
+def workflows():
+    info = workflow_info()
+    drawn = {fn for _, _, items in WORKFLOW_LANES for fn, _ in items} | set(WORKFLOW_CALLS.values())
+    if drawn != set(info):
+        raise RuntimeError(f"docfigs.py: the workflow figure draws {sorted(drawn)}, .github/workflows has "
+                           f"{sorted(info)}")
+    for fn, (_, _, call) in info.items():
+        if WORKFLOW_CALLS.get(fn) != call:
+            raise RuntimeError(f"docfigs.py: {fn} calls {call}, the figure says {WORKFLOW_CALLS.get(fn)}")
+    need = {"pull request": "pull_request", "push to main": "push", "tag v*": "push", "by hand": "workflow_dispatch"}
+    for lane, _, items in WORKFLOW_LANES:
+        for fn, _ in items:
+            if need[lane] not in info[fn][1]:
+                raise RuntimeError(f"docfigs.py: {fn} has no {need[lane]} trigger for the '{lane}' lane")
+    W, H = 760, 518
+    out = svg_head("wf", W, H, "What runs on GitHub Actions, and when",
+                   "From .github/workflows: each lane is a trigger; arrows are workflows that call another",
+                   "Pull request: " + ", ".join(info[f][0] for f, _ in WORKFLOW_LANES[0][2])
+                   + ". Push to main: " + ", ".join(info[f][0] for f, _ in WORKFLOW_LANES[1][2])
+                   + "; Auto release calls Release, which calls Zenodo DOI. Tag: Release. By hand: "
+                   + ", ".join(info[f][0] for f, _ in WORKFLOW_LANES[3][2]) + "; Hugging Face models calls "
+                   "Hugging Face collection.")
+    lane_h, top = 96, 80
+    for li, (lane, _, items) in enumerate(WORKFLOW_LANES):
+        y = top + li * lane_h
+        out.append(rect(12, y, W - 24, lane_h - 8, "f0", 6))
+        out.append(text(24, y + 19, lane, 12, "t", weight=600))
+        x = 24
+        for fn, note in items:
+            chain = [(fn, "box")]
+            while WORKFLOW_CALLS.get(chain[-1][0]):      # the workflows it calls, after it
+                chain.append((WORKFLOW_CALLS[chain[-1][0]], "f1 k1"))
+            for k, (f, cls) in enumerate(chain):
+                name = info[f][0]
+                w = max(56, 7.2 * len(name) + 20)
+                if k:
+                    out.append(line(x - 14, y + 44, x - 2, y + 44, "ln", 1.2, True))
+                out.append(rect(x, y + 28, w, 32, cls, 6, ' stroke-width="1"'))
+                out.append(text(x + w / 2, y + 48, name, 12, "t", "middle", 600))
+                x += w + 16
+        notes = [f"{info[f][0]}: {n}" for f, n in items if n]
+        if notes:
+            out.append(text(24, y + 78, " · ".join(notes), 10, "m"))
+    out.append(text(20, H - 44, "Most workflows can also be started by hand. GitHub Pages builds the site from "
+                    "docs/ on main by itself, outside these files.", 11, "m"))
+    out.append(text(20, H - 29, "Release builds and runs the binaries for every platform and ISA and publishes them; "
+                    "Zenodo DOI adds Zenodo's DOI to the notes.", 11, "m"))
+    out.append(text(20, H - 14, "Blue boxes are called by the workflow before them (workflow_call).", 11, "m"))
+    return close(out)
+
+
 FIGURES = {
     "q4-block.svg": q4_block,
     "q4-rules.svg": q4_rules,
     "packing.svg": packing,
     "layer-flow.svg": layer_flow,
     "isa-ladder.svg": isa_ladder,
+    "kv-reuse.svg": kv_reuse,
+    "prefill-tiles.svg": prefill_tiles,
+    "threads.svg": threads,
+    "mlb-map.svg": mlb_map,
+    "tokenizer.svg": tokenizer,
+    "layers.svg": layers,
+    "linear-attention.svg": linear_attention,
+    "workflows.svg": workflows,
 }
 
 
