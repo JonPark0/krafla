@@ -15,6 +15,9 @@
 
 ### Changed
 
+- `tools/convert.py` refuses `--q4-rule` and `--q8` with `--wtype q8`, which
+  used to ignore them, and an unknown `--q8` class name before it reads the
+  model, not after.
 - The architecture page no longer says the source layers depend downward
   only: `ops/ops.h` takes types from `model/mlb.h`, `core/isa_check.c` the
   build's ISA name from `config/ml_config.h`, and the generic packed matmul

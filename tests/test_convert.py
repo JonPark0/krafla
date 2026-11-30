@@ -419,6 +419,20 @@ def test_convert_imatrix_on_llama_picks_fit(tmp_path):
     assert open(a, "rb").read() == open(b, "rb").read()
 
 
+def test_convert_refuses_q4_options_without_q4(tmp_path):
+    """--q4-rule, --q8 and --imatrix belong to --wtype q4; they and bad --q8
+    class names are refused before the model is read (here it does not exist)."""
+    missing = str(tmp_path / "no-model")
+    for args in (["--wtype", "q8", "--q4-rule", "round"], ["--q4-rule", "fit"], ["--wtype", "q8", "--q8", "v"],
+                 ["--wtype", "q4", "--q8", "v,bogus"], ["--wtype", "q8", "--imatrix", missing]):
+        try:
+            convert.main(["hf", missing, str(tmp_path / "x.mlb"), *args])
+        except SystemExit as e:
+            assert e.code == 2, args      # argparse's usage error, not a failure to read the model
+            continue
+        raise AssertionError(f"accepted {args}")
+
+
 def test_llama2c_q4_auto_rule(tmp_path):
     """llama2c checkpoints keep the fit (flat was measured on HF models only)."""
     cfg, w = gen_random.generate(dict(SMALL), seed=3)
