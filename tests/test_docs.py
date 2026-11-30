@@ -53,9 +53,52 @@ def test_mlb_layout_is_write_mlb(tmp_path):
         assert docfigs.mlb_layout(dict(cfg, q8=q8), wtype, scales) == layout, (shared, wtype, q8, scales)
 
 
-def test_figure_sources_are_checked():
-    """The figures that read the repository refuse a source they do not match."""
-    assert {"x86", "avx512vnni", "neon", "dotprod"} <= set(docfigs.tile_sizes())
-    assert set(docfigs.workflow_info()) == ({f for _, _, items in docfigs.WORKFLOW_LANES for f, _ in items}
-                                            | set(docfigs.WORKFLOW_CALLS.values()))
-    assert all(a in docfigs.LAYERS and b in docfigs.LAYERS for a, b in docfigs.include_graph())
+def test_workflow_check_refuses_a_mismatch():
+    """check_workflows holds the figure to the workflow files: a new workflow, a
+    changed call or a lost trigger fails it."""
+    import copy
+    info = docfigs.workflow_info()
+    docfigs.check_workflows(info)
+    bad = []
+    extra = copy.deepcopy(info)
+    extra["new.yml"] = {"name": "New", "triggers": {"push"}, "push": {"branches"}, "calls": None, "jobs": []}
+    bad.append(extra)
+    call = copy.deepcopy(info)
+    call["hf-models.yml"]["calls"] = None
+    bad.append(call)
+    tag = copy.deepcopy(info)
+    tag["release.yml"]["push"] = {"branches"}      # pushed to main instead of a tag
+    bad.append(tag)
+    for b in bad:
+        try:
+            docfigs.check_workflows(b)
+        except RuntimeError:
+            continue
+        raise AssertionError("check_workflows accepted a mismatch")
+
+
+def test_tokenizer_example_is_consistent():
+    pieces = [p for p, _, _ in docfigs.TOK_PIECES]
+    assert "".join(pieces) == docfigs.TOK_TEXT
+    word = next(p for p, _, k in docfigs.TOK_PIECES if k == "merge")
+    assert all("".join(row) == word for row in docfigs.TOK_MERGES)
+    assert docfigs.TOK_MERGES[0] == list(word)
+    assert [t for t, _ in docfigs.TOK_MERGED] == docfigs.TOK_MERGES[-1]
+
+
+def test_alt_text_numbers_are_in_the_figure():
+    """A number an alt text gives for a diagram is in that diagram's description."""
+    import re
+    docs = os.path.join(ROOT, "docs")
+    for page in os.listdir(docs):
+        if not page.endswith(".md"):
+            continue
+        with open(os.path.join(docs, page), encoding="utf-8") as f:
+            for alt, name in re.findall(r"!\[([^\]]*)\]\(assets/([\w-]+\.svg)\)", f.read()):
+                if name not in docfigs.FIGURES:
+                    continue
+                svg = re.sub(r"<style>.*?</style>", " ", docfigs.FIGURES[name](), flags=re.S)
+                words = re.sub(r"<[^>]+>", " ", svg)        # title, description and labels, no attributes
+                for n in re.findall(r"\d+(?:\.\d+)?", alt):
+                    assert re.search(rf"(?<![\d.]){re.escape(n)}(?![\d])", words), \
+                        f"{page}: alt text of {name} says {n}, the figure does not"

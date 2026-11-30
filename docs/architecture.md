@@ -28,11 +28,11 @@ tools/     mlb.py, gen_random.py, gen_tokenizer.py, ref_forward.py, convert.py,
 ```
 
 Code calls down the stack: `app → server → model → ops → kernels → core`,
-with `config/` binding each kernel name between `ops` and `kernels`. Kernels
+with `config/` binding each kernel name for `model` and `ops`. Kernels
 see only `core/ml.h` and their own intrinsics headers, except the generic
 packed matmul loop (`kernels/common/pk_loop.c`), which calls the bound kernels
 through `config/ml_config.h`. Two more includes point up for declarations
-only: `ops/ops.h` takes the tensor and config types from `model/mlb.h`, and
+only: `ops/ops.h` takes the config and layer types from `model/mlb.h`, and
 `core/isa_check.c` takes the build's ISA name from `config/ml_config.h`.
 
 ![Which source layer includes which: a matrix of the layers app, server, model, ops, config, kernels and core, with the three upward includes marked](assets/layers.svg)
@@ -313,7 +313,8 @@ same however long the context gets.
      (SmolLM, SmolLM2, after splitting digits one by one), matched by hand on
      code points using letter and number tables generated from the Unicode
      data (`tools/gen_unicode.py`). Each chunk starts as one symbol per byte,
-     unless the whole chunk is a token.
+     unless the tokenizer sets `ignore_merges` (Llama 3) and the whole chunk
+     is a token.
 3. **Merges:** the lowest-ranked merge among adjacent symbols is applied, the
    leftmost first, until none applies. Symbols form a linked list and candidate
    pairs sit in a heap, so a piece of n symbols takes O(n log n): 48 KB of text

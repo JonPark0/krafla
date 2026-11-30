@@ -168,8 +168,9 @@ make ISA=avx2 THREADS=pthread EXTRA_CFLAGS="-fsanitize=thread -g" EXTRA_LDFLAGS=
 
 ![What runs on GitHub Actions: CI on pull requests and on pushes to main; Auto release, Wiki and IndexNow on pushes to main; Release on a v* tag; Hugging Face models, Benchmark and the llama.cpp comparison by hand](assets/workflows.svg)
 
-The figure is drawn from `.github/workflows`; `scripts/sync_docs.py` fails if
-a workflow, a trigger or a call changes without it.
+The figure is drawn from `.github/workflows`: `scripts/sync_docs.py` fails
+if a workflow is added, removed or renamed, loses the trigger of its lane, or
+calls another workflow, until `scripts/docfigs.py` is updated.
 
 ## Benchmarking
 

@@ -13,22 +13,13 @@ nav_title: "Changelog"
 ### Added
 
 - Eight more diagrams, drawn by `scripts/docfigs.py` from the code and checked
-  in CI with the others:
-  - the server's KV cache between requests: the next turn, an edited
-    conversation, and Qwen3.5 (server);
-  - decode against prefill, tokens per weight load, with each build's tile
-    size read from the kernels (architecture);
-  - why `-t 1` and `-t 4` give the same bits: rows split across threads
-    (architecture, linked from the FAQ);
-  - an `.mlb` file to scale, Llama 3.2 1B in Q4_0, laid out as `write_mlb`
-    lays it out (file format);
-  - how text becomes tokens, with Qwen2.5's tokenizer (architecture);
-  - which source layer includes which, from the `#include` lines
-    (architecture);
-  - Qwen3.5's layer pattern and its memory against the context
-    (architecture);
-  - what runs on GitHub Actions and when, from `.github/workflows`
-    (testing).
+  in CI with the others: the server's KV cache between requests (server);
+  decode against prefill tiles, rows split across threads, how text becomes
+  tokens, which source layer includes which, and Qwen3.5's layers and memory
+  (architecture); an `.mlb` file to scale (file format); and what runs on
+  GitHub Actions (testing). Those that read the repository (tile sizes,
+  `#include` lines, workflows) fail the docs check, naming what to update,
+  when their source no longer matches.
 
 ### Changed
 
@@ -42,6 +33,10 @@ nav_title: "Changelog"
   longest prefix it shares with the previous request's prompt and reply, not
   only a full continuation (Qwen3.5 still needs one).
 - The testing page lists CI's third job, Windows MSVC.
+- The file-format page lists the tokenizer flags 128 (no `▁` before the text,
+  Gemma) and 256 (marks with letters, single digits, Qwen3.5), and the
+  architecture page says when byte-level BPE looks a whole piece up
+  (`ignore_merges`, Llama 3).
 
 ## 0.10.0 — 2026-11-10
 
