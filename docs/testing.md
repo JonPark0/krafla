@@ -150,7 +150,7 @@ make ISA=avx2 THREADS=pthread EXTRA_CFLAGS="-fsanitize=thread -g" EXTRA_LDFLAGS=
 
 ## CI
 
-`.github/workflows/ci.yml` has two jobs:
+`.github/workflows/ci.yml` has three jobs:
 
 - **`matrix`** (ubuntu-24.04) runs `make test-all`. That covers:
   - x86 builds natively; ISAs the runner's CPU lacks are built and reported as
@@ -162,6 +162,15 @@ make ISA=avx2 THREADS=pthread EXTRA_CFLAGS="-fsanitize=thread -g" EXTRA_LDFLAGS=
 - **`arm64`** (ubuntu-24.04-arm) runs scalar, neon, neon_dotprod, neon_i8mm
   and sve tests natively on ARM hardware (each only if the CPU has the
   extension), then prints a benchmark.
+- **`msvc`** (windows-latest) builds the scalar, sse2 and avx2 ISAs with
+  CMake and MSVC, runs their unit tests (`ctest`), and compares the logits of
+  three random models with the numpy reference, packed and row-major.
+
+![What runs on GitHub Actions: CI on pull requests and on pushes to main; Auto release, Wiki and IndexNow on pushes to main; Release on a v* tag; Hugging Face models, Benchmark and the llama.cpp comparison by hand](assets/workflows.svg)
+
+The figure is drawn from `.github/workflows`: `scripts/sync_docs.py` fails
+if a workflow is added, removed or renamed, loses the trigger of its lane, or
+calls another workflow, until `scripts/docfigs.py` is updated.
 
 ## Benchmarking
 

@@ -8,6 +8,36 @@ nav_title: "Changelog"
 
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Eight more diagrams, drawn by `scripts/docfigs.py` from the code and checked
+  in CI with the others: the server's KV cache between requests (server);
+  decode against prefill tiles, rows split across threads, how text becomes
+  tokens, which source layer includes which, and Qwen3.5's layers and memory
+  (architecture); an `.mlb` file to scale (file format); and what runs on
+  GitHub Actions (testing). Those that read the repository (tile sizes,
+  `#include` lines, workflows) fail the docs check, naming what to update,
+  when their source no longer matches.
+
+### Changed
+
+- The architecture page no longer says the source layers depend downward
+  only: `ops/ops.h` takes types from `model/mlb.h`, `core/isa_check.c` the
+  build's ISA name from `config/ml_config.h`, and the generic packed matmul
+  loop calls the bound kernels through it.
+- The tokenizer section names the GPT-2 regex path (SmolLM, SmolLM2) and the
+  single digits of Qwen's tokenizers, next to the Llama 3 regex.
+- The server page says what the KV cache reuse does: a request skips the
+  longest prefix it shares with the previous request's prompt and reply, not
+  only a full continuation (Qwen3.5 still needs one).
+- The testing page lists CI's third job, Windows MSVC.
+- The file-format page lists the tokenizer flags 128 (no `▁` before the text,
+  Gemma) and 256 (marks with letters, single digits, Qwen3.5), and the
+  architecture page says when byte-level BPE looks a whole piece up
+  (`ignore_merges`, Llama 3).
+
 ## 0.10.0 — 2026-11-10
 
 ### Added

@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 452" width="760" height="452" role="img" aria-labelledby="kv-title kv-desc" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<title id="kv-title">The server's KV cache between requests</title>
+<desc id="kv-desc">Request 1: system and user tokens, then the reply; the cache keeps all of them but the stop token. Request 2, the next turn: the same tokens plus the reply re-encoded, the turn's end and a new user message; the shared prefix is skipped, the rest runs. Request 2 after an earlier message was edited: models with attention only skip the prefix up to the edit; Qwen3.5, with linear-attention layers, runs every token.</desc>
+<style>
+.bg{fill:#fff;stroke:#e5e7eb}.t{fill:#1f2937}.m{fill:#6b7280}.g{stroke:#eceef1}.ax{stroke:#9ca3af}.s1{fill:#2a78d6}.s2{fill:#eb6834}.s3{fill:#1baf7a}.s4{fill:#eda100}.k1{stroke:#2a78d6}.k2{stroke:#eb6834}.k3{stroke:#1baf7a}.k4{stroke:#eda100}.sx{fill:#9ca3af}.k0{stroke:#c9ccd1}.f1{fill:#e4eefb}.f2{fill:#fde9e0}.f3{fill:#dcf4ea}.f4{fill:#fdf1d6}.f0{fill:#f3f4f6}.lb{fill:#fff}.ring{stroke:#fff}.cn{stroke:#c9ccd1}.ln{stroke:#9ca3af;fill:none}.box{fill:#fff;stroke:#c9ccd1}.on{fill:#fff}.ondk{fill:#1f2937}.ah{fill:#9ca3af}.h{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}.r0{fill:#184f95}.r1{fill:#256abf}.r2{fill:#3987e5}.r3{fill:#6da7ec}.r4{fill:#9ec5f4}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){.bg{fill:#1f2023;stroke:#3a3b40}.t{fill:#e5e7eb}.m{fill:#9ca3af}.g{stroke:#2e3035}.ax{stroke:#6b7280}.s1{fill:#3987e5}.s2{fill:#d95926}.sx{fill:#6b7280}.k0{stroke:#4b4f57}.s3{fill:#199e70}.s4{fill:#c98500}.k1{stroke:#3987e5}.k2{stroke:#d95926}.k3{stroke:#199e70}.k4{stroke:#c98500}.f1{fill:#1d2d45}.f2{fill:#3b2519}.f3{fill:#16362b}.f4{fill:#382d12}.f0{fill:#2a2c31}.lb{fill:#1f2023}.ring{stroke:#1f2023}.cn{stroke:#4b4f57}.ln{stroke:#6b7280}.box{fill:#1f2023;stroke:#4b4f57}.ah{fill:#6b7280}.h{stroke:#1f2023}.r0{fill:#b7d3f6}.r1{fill:#86b6ef}.r2{fill:#5598e7}.r3{fill:#2a78d6}.r4{fill:#1c5cab}}
+</style>
+<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0L8,4L0,8z"/></marker></defs>
+<rect class="bg" x="0.5" y="0.5" width="759" height="451" rx="8"/>
+<text class="t" x="20" y="32" font-size="17" font-weight="600">The server's KV cache between requests</text>
+<text class="m" x="20" y="54" font-size="13">A request skips the longest prefix it shares with the tokens already in the cache</text>
+<rect class="s2" x="674.0" y="68" width="12" height="12" rx="3"/>
+<text class="t" x="691.0" y="79" font-size="13">reply</text>
+<rect class="s1" x="615.2" y="68" width="12" height="12" rx="3"/>
+<text class="t" x="632.2" y="79" font-size="13">runs</text>
+<rect class="sx" x="426.80000000000007" y="68" width="12" height="12" rx="3"/>
+<text class="t" x="443.80000000000007" y="79" font-size="13">skipped (in the cache)</text>
+<text class="t" x="20.0" y="122.0" font-size="13" font-weight="600">Request 1</text>
+<text class="m" x="20.0" y="138.0" font-size="11">an empty cache</text>
+<rect class="s1" x="173.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="190.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="207.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="224.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="241.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="214.5" y="103.0" font-size="10" text-anchor="middle">system</text>
+<rect class="s1" x="264.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="281.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="298.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="315.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="332.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="349.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="366.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="322.5" y="103.0" font-size="10" text-anchor="middle">user 1</text>
+<rect class="s2" x="389.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s2" x="406.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s2" x="423.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s2" x="440.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s2" x="457.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s2" x="474.0" y="108.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="439.0" y="103.0" font-size="10" text-anchor="middle">reply 1</text>
+<text class="m" x="172.0" y="144.0" font-size="11">the cache keeps the prompt and the reply; the stop token is sampled, never fed back</text>
+<text class="m" x="500.0" y="122.0" font-size="11">→ stop</text>
+<text class="t" x="20.0" y="206.0" font-size="13" font-weight="600">Request 2</text>
+<text class="m" x="20.0" y="222.0" font-size="11">the next turn</text>
+<rect class="sx" x="173.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="190.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="207.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="224.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="241.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="214.5" y="187.0" font-size="10" text-anchor="middle">system</text>
+<rect class="sx" x="264.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="281.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="298.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="315.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="332.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="349.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="366.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="322.5" y="187.0" font-size="10" text-anchor="middle">user 1</text>
+<rect class="sx" x="389.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="406.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="423.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="440.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="457.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="474.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="439.0" y="187.0" font-size="10" text-anchor="middle">reply 1</text>
+<rect class="s1" x="497.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="504.5" y="187.0" font-size="10" text-anchor="middle">end</text>
+<rect class="s1" x="520.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="537.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="554.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="571.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="588.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="605.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="570.0" y="187.0" font-size="10" text-anchor="middle">user 2</text>
+<rect class="s1" x="628.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="645.0" y="192.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="644.0" y="187.0" font-size="10" text-anchor="middle">asst.</text>
+<text class="m" x="172.0" y="228.0" font-size="11">only the new tokens run; the last prompt token always runs, for its logits</text>
+<text class="t" x="20.0" y="290.0" font-size="13" font-weight="600">Request 2</text>
+<text class="m" x="20.0" y="306.0" font-size="11">user 1 edited (attention)</text>
+<rect class="sx" x="173.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="190.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="207.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="224.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="241.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="214.5" y="271.0" font-size="10" text-anchor="middle">system</text>
+<rect class="sx" x="264.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="281.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="sx" x="298.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="322.5" y="271.0" font-size="10" text-anchor="middle">user 1′</text>
+<rect class="s1" x="315.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="332.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="349.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="366.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="389.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="406.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="423.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="440.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="457.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="474.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="439.0" y="271.0" font-size="10" text-anchor="middle">reply 1</text>
+<rect class="s1" x="497.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="520.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="537.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="554.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="571.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="588.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="605.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="570.0" y="271.0" font-size="10" text-anchor="middle">user 2</text>
+<rect class="s1" x="628.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="645.0" y="276.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="172.0" y="312.0" font-size="11">the prefix up to the edit is skipped; the cached positions after it are overwritten</text>
+<text class="t" x="20.0" y="374.0" font-size="13" font-weight="600">Request 2</text>
+<text class="m" x="20.0" y="390.0" font-size="11">the same, Qwen3.5</text>
+<rect class="s1" x="173.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="190.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="207.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="224.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="241.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="214.5" y="355.0" font-size="10" text-anchor="middle">system</text>
+<rect class="s1" x="264.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="281.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="298.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="315.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="332.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="349.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="366.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="322.5" y="355.0" font-size="10" text-anchor="middle">user 1′</text>
+<rect class="s1" x="389.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="406.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="423.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="440.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="457.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="474.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="439.0" y="355.0" font-size="10" text-anchor="middle">reply 1</text>
+<rect class="s1" x="497.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="520.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="537.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="554.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="571.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="588.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="605.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="570.0" y="355.0" font-size="10" text-anchor="middle">user 2</text>
+<rect class="s1" x="628.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<rect class="s1" x="645.0" y="360.0" width="15.0" height="20.0" rx="3"/>
+<text class="m" x="172.0" y="396.0" font-size="11">its linear-attention state cannot be cut back: every token runs (a plain next turn still skips)</text>
+<text class="m" x="20.0" y="438.0" font-size="11">Schematic token counts. The reply is re-encoded from the request's text, so it is skipped only where its tokens match the ones generated.</text>
+</svg>

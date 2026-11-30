@@ -27,8 +27,18 @@ tools/     mlb.py, gen_random.py, gen_tokenizer.py, ref_forward.py, convert.py,
            convert_tokenizer.py, gen_unicode.py
 ```
 
-Dependencies point down only: `app → server → model → ops → kernels → core`.
-Kernels see only `core/ml.h` and their own intrinsics headers.
+Code calls down the stack: `app → server → model → ops → kernels → core`,
+with `config/` binding each kernel name for `model` and `ops`. Kernels
+see only `core/ml.h` and their own intrinsics headers, except the generic
+packed matmul loop (`kernels/common/pk_loop.c`), which calls the bound kernels
+through `config/ml_config.h`. Two more includes point up for declarations
+only: `ops/ops.h` takes the config and layer types from `model/mlb.h`, and
+`core/isa_check.c` takes the build's ISA name from `config/ml_config.h`.
+
+![Which source layer includes which: a matrix of the layers app, server, model, ops, config, kernels and core, with the three upward includes marked](assets/layers.svg)
+
+The figure is drawn from the `#include` lines, so it shows any new
+dependency between layers.
 
 ## Compile-time kernel selection
 
@@ -236,6 +246,8 @@ kernel compute-bound.
 - **Fallback:** builds without packed kernels, or with `--no-pack`, still batch
   the prefill but use the matvec per token.
 
+![Decode loads every packed weight vector once per token; prefill loads it once per tile of tokens, 4 on x86 (6 with AVX-512 VNNI, 8 with NEON dotprod, i8mm and SVE)](assets/prefill-tiles.svg)
+
 ## Attention
 
 For each position, every query head scores all cached positions, takes a
@@ -273,6 +285,8 @@ place of a KV cache, a causal-convolution window per channel and a
 `dk × dv` state per value head, so its memory and its cost per token stay the
 same however long the context gets.
 
+![Qwen3.5 0.8B: 24 layers, three linear-attention layers before each attention layer; the six attention layers' KV cache grows to 96 MiB at 4096 positions while the 18 linear layers keep 19.3 MiB of state](assets/linear-attention.svg)
+
 - **Order:** the state must take the tokens in order. Its convolution is split
   across the pool by channel, its update by value head, and each takes every
   token of a batch in turn, with the arithmetic of a single token: logits do
@@ -294,14 +308,19 @@ same however long the context gets.
    - SentencePiece-style: spaces become `▁`, a `▁` is prepended, and each
      character starts as one symbol (or as byte tokens if it is not in the
      vocabulary).
-   - Byte-level: the text is split by the Llama 3 regex, which is matched by
-     hand on code points using letter and number tables generated from the
-     Unicode data (`tools/gen_unicode.py`). Each chunk starts as one symbol per
-     byte, unless the whole chunk is a token.
+   - Byte-level: the text is split by the Llama 3 regex (Qwen's tokenizers
+     with single digits; Qwen3.5's also counts marks as letters) or by GPT-2's
+     (SmolLM, SmolLM2, after splitting digits one by one), matched by hand on
+     code points using letter and number tables generated from the Unicode
+     data (`tools/gen_unicode.py`). Each chunk starts as one symbol per byte,
+     unless the tokenizer sets `ignore_merges` (Llama 3) and the whole chunk
+     is a token.
 3. **Merges:** the lowest-ranked merge among adjacent symbols is applied, the
    leftmost first, until none applies. Symbols form a linked list and candidate
    pairs sit in a heap, so a piece of n symbols takes O(n log n): 48 KB of text
    encodes in 30 ms.
+
+![Qwen2.5's tokenizer on "<|im_start|>user, newline, Krafla runs 1B models": the added token is cut out, the rest is pre-split, and only "Krafla" needs merges (K ra fl a)](assets/tokenizer.svg)
 
 ## Memory
 
@@ -342,6 +361,8 @@ pack group G; attention splits by head. Ops below 2^18 multiply-adds run on the
 caller alone, because waking threads would cost more than the work. Each output
 element is computed by exactly one thread in a fixed order, so results are
 bit-identical for any thread count.
+
+![Rows split across threads: -t 1 and -t 4 compute every output row whole on one thread, in the same order, so the logits are bit-identical](assets/threads.svg)
 
 ## Error handling
 
