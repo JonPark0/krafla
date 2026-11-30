@@ -388,6 +388,16 @@ def main(argv=None):
     ap.add_argument("--scales", choices=("f16", "f32"), default="f16",
                     help="storage of the block scales (f16: Q4 4.5 bits per weight, Q8 8.5; f32: 5 and 9)")
     a = ap.parse_args(argv)
+    # options of the Q4 conversion are refused, not ignored, with --wtype q8, and
+    # checked before a model that can take minutes to load
+    q8 = [c for c in a.q8.split(",") if c]
+    if q8 and a.wtype != "q4":
+        ap.error("--q8 needs --wtype q4 (it keeps some matrices of a Q4 model in Q8)")
+    bad = [c for c in q8 if c not in mlb.Q8_CLASSES]
+    if bad:
+        ap.error(f"--q8: unknown matrix class {', '.join(bad)}; choose from {', '.join(mlb.Q8_CLASSES)}")
+    if a.q4_rule != "auto" and a.wtype != "q4":
+        ap.error("--q4-rule needs --wtype q4")
     if a.imatrix and a.wtype != "q4":
         ap.error("--imatrix needs --wtype q4")
     if a.imatrix and a.q4_rule not in ("auto", "fit"):
@@ -397,7 +407,7 @@ def main(argv=None):
     rule = a.q4_rule
     if rule == "auto":   # an importance matrix asks for the fit
         rule = "fit" if imat else AUTO_Q4_RULE.get(cfg.get("model_type"), "fit")
-    mlb.write_mlb(a.out, cfg, w, a.wtype, [c for c in a.q8.split(",") if c], imat, a.scales, rule)
+    mlb.write_mlb(a.out, cfg, w, a.wtype, q8, imat, a.scales, rule)
     print(f"wrote {a.out}: dim={cfg['dim']} layers={cfg['n_layers']} vocab={cfg['vocab']} "
           f"max_seq={cfg['max_seq']} wtype={a.wtype}{' (q8: ' + a.q8 + ')' if a.q8 and a.wtype == 'q4' else ''} "
           f"shared_classifier={cfg['shared_classifier']} scales={a.scales}"
