@@ -25,6 +25,10 @@ NEON up to i8mm and SVE, including older and low-power processors.
 The code is written against a portable baseline; you choose the instruction set when you compile, and every
 operator is bound to the best kernel for it, with no runtime dispatch.
 
+![Terminal recording: unpack the Linux x86-64 release, download Qwen2.5 1.5B Instruct Q4_0 and its tokenizer from Hugging Face, then chat with it through ml_run](assets/demo.gif)
+
+*Recorded in real time on a 4-vCPU Xeon VM (the download waits are shortened); `ml_run` picked the AVX-512 VNNI build.*
+
 - **Decoding at least as fast as llama.cpp** at every ISA level measured, on the
   same model and formats: 1.2–1.5× with AVX-512 VNNI, 1.0–2.3× with AVX2,
   2.1–10× with SSE2 and SSE4.1, 1.04–1.7× on AArch64

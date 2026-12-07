@@ -24,6 +24,10 @@ NEON부터 AVX-512 VNNI·SVE까지 지원합니다.
 지원합니다. 빌드할 때 명령어 집합(ISA)을 고르면 연산마다 그 ISA용 커널이 컴파일 때 정해지므로, 실행 중에
 커널을 고르는 과정(런타임 디스패치)이 없습니다.
 
+![터미널 녹화: Linux x86-64 릴리스를 풀고, Hugging Face에서 Qwen2.5 1.5B Instruct Q4_0과 토크나이저를 받은 뒤 ml_run으로 대화하는 모습](../assets/demo.gif)
+
+*4 vCPU Xeon VM에서 실시간으로 녹화했습니다(다운로드 대기만 줄임). `ml_run`이 AVX-512 VNNI 빌드를 골랐습니다.*
+
 - **디코딩 속도:** 같은 모델과 형식으로 측정한 모든 ISA에서 llama.cpp와 같거나 더 빠릅니다.
   AVX-512 VNNI 1.2–1.5배, AVX2 1.0–2.3배, SSE2·SSE4.1 2.1–10배, AArch64 1.04–1.7배입니다
   ([비교 자료](../benchmarks.md), 영어).
