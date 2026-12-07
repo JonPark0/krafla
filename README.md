@@ -12,6 +12,10 @@ for Llama-style decoder Transformers with INT8 and INT4 weights. It runs on
 x86-64 CPUs from SSE2 up to AVX-512 VNNI, and on ARM CPUs from ARMv7 NEON up to
 i8mm and SVE.
 
+![Terminal recording: unpack the Linux x86-64 release, download Qwen2.5 1.5B Instruct Q4_0 and its tokenizer from Hugging Face, then chat with it through ml_run](docs/assets/demo.gif)
+
+*Recorded in real time on a 4-vCPU Xeon VM (the download waits are shortened); `ml_run` picked the AVX-512 VNNI build.*
+
 - **Decoding at least as fast as llama.cpp** at every ISA level measured, on the
   same model and formats: 1.2–1.5× with AVX-512 VNNI, 1.0–2.3× with AVX2,
   2.1–10× with SSE2 and SSE4.1, 1.04–1.7× on AArch64
