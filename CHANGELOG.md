@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `ml_run -i` with a tokenizer that has no BOS token (Qwen, Llama 3 and
+  others) left the prompt's first token out of the echoed text, taking it for
+  the BOS. Only the echo was wrong; the model saw the whole prompt.
+
 ## 0.10.1 — 2026-11-30
 
 ### Added

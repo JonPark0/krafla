@@ -336,7 +336,8 @@ int ml_main(int argc, char **argv) {
         if (np > ctx) np = ctx;
     }
     const int bos_id = have_tok && ml_tokenizer_bos(&tok) >= 0 ? ml_tokenizer_bos(&tok) : ML_TOK_BOS;
-    if (np <= 0) { ptoks[0] = bos_id; np = 1; }
+    const int no_prompt = np <= 0;
+    if (no_prompt) { ptoks[0] = bos_id; np = 1; }
 
     ml_state s;
     if ((st = ml_state_init(&s, &m, nthreads, kv_type, ctx)) != ML_OK) {
@@ -389,6 +390,14 @@ int ml_main(int argc, char **argv) {
     int token = ptoks[0], pos = 0;
     const int npre = np - 1 < steps - 1 ? np - 1 : steps - 1;
     double tp = 0.0;
+    /* Echo the prompt. The first token is skipped when it is the BOS (or the
+     * stand-in for an empty prompt); a tokenizer without a BOS (Qwen) starts
+     * the prompt with a word, whatever its id. */
+    const int has_bos = have_tok ? ml_tokenizer_bos(&tok) >= 0 : 1;
+    if (!no_prompt && !(has_bos && ptoks[0] == bos_id)) {
+        if (have_tok) fputs(ml_decode(&tok, -1, ptoks[0]), stdout);
+        else printf("%d ", ptoks[0]);
+    }
     if (npre > 0) {
         const double t = ml_now();
         ml_prefill(&s, ptoks, npre, 0, NULL);

@@ -117,6 +117,11 @@ $RUN $B/ml_run $M/hyb_q8.mlb -z $TOK -i "abcdefghij" -n 24 -T 0 --batch 1 > $T/h
     && $RUN $B/ml_run $M/hyb_q8.mlb -z $TOK -i "abcdefghij" -n 24 -T 0 > $T/hg.txt 2>/dev/null \
     && cmp -s $T/hg1.txt $T/hg.txt && ok || bad "hybrid generation differs with batched prefill"
 
+# the prompt echo skips the first token only when it is the BOS (id 1 here)
+o=$($RUN $B/ml_run $M/rand_q8.mlb --tokens 5,6,7 -n 3 -T 0 2>/dev/null)
+p=$($RUN $B/ml_run $M/rand_q8.mlb --tokens 1,6,7 -n 3 -T 0 2>/dev/null)
+case "$o|$p" in "5 6 7 "*"|6 7 "*) ok ;; *) bad "prompt echo: '$o' / '$p'" ;; esac
+
 # builds with packed kernels must actually pack (Q4 is packed by every one)
 G=$($RUN $B/ml_run --help 2>&1 | sed -n 's/^pack group: \([0-9]*\).*/\1/p')
 err=$($RUN $B/ml_run $M/rand_q4.mlb --tokens 1,2 -n 4 2>&1 >/dev/null)
